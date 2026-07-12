@@ -1374,8 +1374,15 @@ static LRESULT CALLBACK windowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             int frame_y = GetSystemMetricsForDpi(SM_CYFRAME, dpi);
             int padding = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
 
-            NCCALCSIZE_PARAMS* params = (NCCALCSIZE_PARAMS*)lParam;
-            RECT* requestedClientRect = params->rgrc;
+            RECT* requestedClientRect;
+            if (wParam)
+            {
+                requestedClientRect = &((NCCALCSIZE_PARAMS*)lParam)->rgrc[0];
+            }
+            else
+            {
+                requestedClientRect = (RECT*)lParam;
+            }
 
             requestedClientRect->right -= frame_x + padding;
             requestedClientRect->left += frame_x + padding;
@@ -1565,6 +1572,16 @@ static int createNativeWindow(_GLFWwindow* window,
     }
 
     SetPropW(window->win32.handle, L"GLFW", window);
+
+    // WM_NCCALCSIZE is first sent by CreateWindowExW, before the GLFW window pointer above is available to windowProc.
+    // Recalculate the frame now so custom title bars have the correct client area before the window is shown.
+    if (window->customTitleBar)
+    {
+        SetWindowPos(window->win32.handle, NULL,
+                     0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                     SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
 
     ChangeWindowMessageFilterEx(window->win32.handle, WM_DROPFILES, MSGFLT_ALLOW, NULL);
     ChangeWindowMessageFilterEx(window->win32.handle, WM_COPYDATA, MSGFLT_ALLOW, NULL);
