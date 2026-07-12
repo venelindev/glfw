@@ -553,12 +553,21 @@ static CustomTitleBarHit getCustomTitleBarHit(_GLFWwindow* window, POINT cursorP
         // of the top hit area so manually fixing that.
         HWND handle = window->win32.handle;
         UINT dpi = GetDpiForWindow(handle);
+        int frame_x = GetSystemMetricsForDpi(SM_CXFRAME, dpi);
         int frame_y = GetSystemMetricsForDpi(SM_CYFRAME, dpi);
         int padding = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
         if (cursorPoint.y >= 0 && cursorPoint.y < frame_y + padding)
         {
             // TopBorder
-            return CustomTitleBarHit_Top;
+            if (cursorPoint.x >= 0 && cursorPoint.x < frame_x + padding)
+            {
+                return CustomTitleBarHit_TopLeft;
+            }
+            else if (cursorPoint.x > window->win32.width - (frame_x + padding))
+            {
+                return CustomTitleBarHit_TopRight;
+            }
+            return CustomTitleBarHit_TopMiddle;
         }
     }
 
@@ -1409,7 +1418,9 @@ static LRESULT CALLBACK windowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             case CustomTitleBarHit_Minimize: return HTMINBUTTON;
             case CustomTitleBarHit_Maximize: return HTMAXBUTTON;
             case CustomTitleBarHit_Titlebar: return HTCAPTION;
-            case CustomTitleBarHit_Top: return HTTOP;
+            case CustomTitleBarHit_TopLeft: return HTTOPLEFT;
+            case CustomTitleBarHit_TopMiddle: return HTTOP;
+            case CustomTitleBarHit_TopRight: return HTTOPRIGHT;
             }
             // In client area
             return HTCLIENT;
